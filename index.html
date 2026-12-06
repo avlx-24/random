@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#050811" />
+  <title>The Midnight Constellation</title>
+
+  <!-- Google Fonts: Cormorant Garamond & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Inter:wght@300;400&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Background starry canvas -->
+  <canvas id="sky-canvas" aria-hidden="true"></canvas>
+
+  <!-- Subtle atmospheric radial glow behind center -->
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <!-- Main locked 100dvh viewport container -->
+  <main class="stage" id="stage">
+    <!-- Optional recipient greeting (populated from script.js if configured) -->
+    <p class="greeting is-hidden" id="greeting" aria-live="polite"></p>
+
+    <!-- Interactive Constellation SVG -->
+    <section class="constellation-wrap" id="constellation-wrap" aria-label="Interactive constellation">
+      <svg
+        class="constellation-svg"
+        id="constellation-svg"
+        viewBox="0 0 340 190"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        role="img"
+        aria-label="Four stars forming a constellation"
+      >
+        <defs>
+          <!-- Soft radial glow for illuminated stars -->
+          <radialGradient id="star-halo-grad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fef3c7" stop-opacity="0.72" />
+            <stop offset="45%" stop-color="#fde68a" stop-opacity="0.22" />
+            <stop offset="100%" stop-color="#fef3c7" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+
+        <!-- Constellation connecting lines (Star 1->2, 2->3, 3->4) -->
+        <g class="constellation-lines">
+          <line
+            class="constellation-line"
+            id="line-1"
+            x1="52"
+            y1="132"
+            x2="132"
+            y2="74"
+          />
+          <line
+            class="constellation-line"
+            id="line-2"
+            x1="132"
+            y1="74"
+            x2="216"
+            y2="104"
+          />
+          <line
+            class="constellation-line"
+            id="line-3"
+            x1="216"
+            y1="104"
+            x2="288"
+            y2="46"
+          />
+        </g>
+
+        <!-- 4 Interactive Stars -->
+        <!-- Star 1 -->
+        <g
+          class="star-node is-active"
+          id="star-0"
+          data-index="0"
+          role="button"
+          tabindex="0"
+          aria-label="Star 1"
+        >
+          <circle class="star-hit" cx="52" cy="132" r="32" />
+          <circle class="star-pulse-ring" cx="52" cy="132" r="10" />
+          <circle class="star-halo" cx="52" cy="132" r="16" fill="url(#star-halo-grad)" />
+          <path
+            class="star-flare"
+            d="M52 121 L53.1 130.9 L63 132 L53.1 133.1 L52 143 L50.9 133.1 L41 132 L50.9 130.9 Z"
+          />
+          <circle class="star-core" cx="52" cy="132" r="3.4" />
+        </g>
+
+        <!-- Star 2 -->
+        <g
+          class="star-node is-dim"
+          id="star-1"
+          data-index="1"
+          role="button"
+          tabindex="-1"
+          aria-label="Star 2"
+          aria-disabled="true"
+        >
+          <circle class="star-hit" cx="132" cy="74" r="32" />
+          <circle class="star-pulse-ring" cx="132" cy="74" r="10" />
+          <circle class="star-halo" cx="132" cy="74" r="16" fill="url(#star-halo-grad)" />
+          <path
+            class="star-flare"
+            d="M132 63 L133.1 72.9 L143 74 L133.1 75.1 L132 85 L130.9 75.1 L121 74 L130.9 72.9 Z"
+          />
+          <circle class="star-core" cx="132" cy="74" r="3.4" />
+        </g>
+
+        <!-- Star 3 -->
+        <g
+          class="star-node is-dim"
+          id="star-2"
+          data-index="2"
+          role="button"
+          tabindex="-1"
+          aria-label="Star 3"
+          aria-disabled="true"
+        >
+          <circle class="star-hit" cx="216" cy="104" r="32" />
+          <circle class="star-pulse-ring" cx="216" cy="104" r="10" />
+          <circle class="star-halo" cx="216" cy="104" r="16" fill="url(#star-halo-grad)" />
+          <path
+            class="star-flare"
+            d="M216 93 L217.1 102.9 L227 104 L217.1 105.1 L216 115 L214.9 105.1 L205 104 L214.9 102.9 Z"
+          />
+          <circle class="star-core" cx="216" cy="104" r="3.4" />
+        </g>
+
+        <!-- Star 4 -->
+        <g
+          class="star-node is-dim"
+          id="star-3"
+          data-index="3"
+          role="button"
+          tabindex="-1"
+          aria-label="Star 4"
+          aria-disabled="true"
+        >
+          <circle class="star-hit" cx="288" cy="46" r="32" />
+          <circle class="star-pulse-ring" cx="288" cy="46" r="10" />
+          <circle class="star-halo" cx="288" cy="46" r="16" fill="url(#star-halo-grad)" />
+          <path
+            class="star-flare"
+            d="M288 35 L289.1 44.9 L299 46 L289.1 47.1 L288 57 L286.9 47.1 L277 46 L286.9 44.9 Z"
+          />
+          <circle class="star-core" cx="288" cy="46" r="3.4" />
+        </g>
+      </svg>
+    </section>
+
+    <!-- Poetic story lines & final reveal area -->
+    <section class="narrative-area" aria-live="polite">
+      <!-- Sequential star lines stack cleanly without layout jumps -->
+      <div class="message-stage" id="message-stage">
+        <p class="story-line story-line--intro is-visible" id="intro-prompt">
+          Tap on the glowing star
+        </p>
+        <p class="story-line" id="story-line-0"></p>
+        <p class="story-line" id="story-line-1"></p>
+        <p class="story-line" id="story-line-2"></p>
+        <p class="story-line" id="story-line-3"></p>
+      </div>
+
+      <!-- Final question + refined glassmorphic choices -->
+      <div class="final-reveal" id="final-reveal" aria-hidden="true">
+        <h1 class="final-question" id="final-question">Will you be my girlfriend?</h1>
+        <div class="choice-group">
+          <button type="button" class="glass-btn glass-btn--primary" id="btn-yes">
+            Yes
+          </button>
+          <button type="button" class="glass-btn glass-btn--secondary" id="btn-slow">
+            Let's take it slow
+          </button>
+        </div>
+      </div>
+
+      <!-- Post-click response + chat link -->
+      <div class="post-response" id="post-response" aria-hidden="true">
+        <p class="response-text" id="response-text"></p>
+        <a
+          class="glass-btn glass-btn--primary message-link"
+          id="message-link"
+          href="YOUR_CHAT_LINK_HERE"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Message me
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>

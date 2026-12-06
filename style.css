@@ -1,0 +1,579 @@
+:root {
+  --bg-top: #050811;
+  --bg-bottom: #0e1628;
+  --star-warm: #fef3c7;
+  --star-soft: rgba(254, 243, 199, 0.78);
+  --text-primary: #f8f5ee;
+  --text-muted: rgba(248, 245, 238, 0.56);
+  --glass-bg: rgba(17, 25, 45, 0.48);
+  --glass-bg-hover: rgba(254, 243, 199, 0.12);
+  --glass-border: rgba(254, 243, 199, 0.22);
+  --glass-border-hover: rgba(254, 243, 199, 0.52);
+
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --ease-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: linear-gradient(175deg, var(--bg-top) 0%, #091020 55%, var(--bg-bottom) 100%);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+/* Fullscreen Canvas for Background Stars & Shooting Star */
+#sky-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Subtle warm radial glow behind the center */
+.ambient-glow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(
+      circle at 50% 42%,
+      rgba(254, 243, 199, 0.065) 0%,
+      rgba(30, 48, 86, 0.14) 34%,
+      rgba(5, 8, 17, 0) 70%
+    );
+  transition: opacity 900ms var(--ease-cinematic);
+}
+
+.ambient-glow.is-brightened {
+  background:
+    radial-gradient(
+      circle at 50% 40%,
+      rgba(254, 243, 199, 0.11) 0%,
+      rgba(36, 56, 98, 0.18) 38%,
+      rgba(5, 8, 17, 0) 72%
+    );
+}
+
+/* Main Viewport Stage */
+.stage {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100dvh;
+  padding:
+    max(24px, env(safe-area-inset-top))
+    24px
+    max(28px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Optional Name Greeting */
+.greeting {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 300;
+  font-size: clamp(1rem, 3.8vw, 1.2rem);
+  letter-spacing: 0.04em;
+  color: rgba(254, 243, 199, 0.72);
+  margin-bottom: 10px;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 750ms var(--ease-cinematic),
+    transform 750ms var(--ease-cinematic);
+}
+
+.greeting.is-hidden {
+  display: none;
+}
+
+.greeting.is-faded {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
+/* Constellation Container */
+.constellation-wrap {
+  width: min(88vw, 370px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: clamp(16px, 3.5dvh, 30px);
+  transition: transform 900ms var(--ease-cinematic);
+  will-change: transform;
+}
+
+.constellation-wrap.is-shifted {
+  transform: translateY(-20px);
+}
+
+.constellation-svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* Constellation Lines */
+.constellation-line {
+  stroke: rgba(254, 243, 199, 0.42);
+  stroke-width: 1.15;
+  stroke-linecap: round;
+  transition:
+    stroke-dashoffset 850ms var(--ease-cinematic),
+    stroke 850ms var(--ease-cinematic),
+    filter 850ms var(--ease-cinematic);
+}
+
+.constellation-line.is-drawn {
+  stroke-dashoffset: 0 !important;
+}
+
+.constellation-svg.is-radiant .constellation-line.is-drawn {
+  stroke: rgba(254, 243, 199, 0.78);
+  filter: drop-shadow(0 0 6px rgba(254, 243, 199, 0.45));
+}
+
+/* Interactive Stars */
+.star-node {
+  outline: none;
+  pointer-events: none;
+}
+
+.star-node.is-active {
+  pointer-events: auto;
+}
+
+.star-node:focus-visible .star-pulse-ring {
+  opacity: 0.85;
+  stroke: rgba(254, 243, 199, 0.85);
+}
+
+.star-hit {
+  fill: transparent;
+  cursor: default;
+}
+
+.star-node.is-active .star-hit {
+  cursor: pointer;
+}
+
+.star-core,
+.star-halo,
+.star-flare,
+.star-pulse-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    opacity 750ms var(--ease-cinematic),
+    transform 750ms var(--ease-cinematic),
+    fill 750ms var(--ease-cinematic),
+    filter 750ms var(--ease-cinematic);
+}
+
+/* Dim / Unactivated Stars */
+.star-node.is-dim .star-core {
+  fill: rgba(254, 243, 199, 0.24);
+  transform: scale(0.75);
+}
+
+.star-node.is-dim .star-halo {
+  opacity: 0.1;
+  transform: scale(0.6);
+}
+
+.star-node.is-dim .star-flare {
+  fill: var(--star-warm);
+  opacity: 0;
+  transform: scale(0.35);
+}
+
+.star-node.is-dim .star-pulse-ring {
+  opacity: 0;
+}
+
+/* Active Pulsing Star */
+.star-node.is-active .star-core {
+  fill: var(--star-warm);
+  transform: scale(1.05);
+  filter: drop-shadow(0 0 6px rgba(254, 243, 199, 0.9));
+}
+
+.star-node.is-active .star-halo {
+  opacity: 0.9;
+  animation: starBreathe 2.8s ease-in-out infinite;
+}
+
+.star-node.is-active .star-flare {
+  fill: var(--star-warm);
+  opacity: 0.85;
+  animation: flareBreathe 2.8s ease-in-out infinite;
+}
+
+.star-node.is-active .star-pulse-ring {
+  fill: none;
+  stroke: rgba(254, 243, 199, 0.52);
+  stroke-width: 1;
+  animation: pulseRing 2.8s var(--ease-cinematic) infinite;
+}
+
+/* Lit / Completed Star (Steady Warm Glow) */
+.star-node.is-lit .star-core {
+  fill: var(--star-warm);
+  transform: scale(1);
+  filter: drop-shadow(0 0 5px rgba(254, 243, 199, 0.78));
+}
+
+.star-node.is-lit .star-halo {
+  opacity: 0.65;
+  transform: scale(1);
+  animation: none;
+}
+
+.star-node.is-lit .star-flare {
+  fill: var(--star-warm);
+  opacity: 0.58;
+  transform: scale(0.88);
+  animation: none;
+}
+
+.star-node.is-lit .star-pulse-ring {
+  opacity: 0;
+  animation: none;
+}
+
+/* Radiant Final State for Full Constellation */
+.constellation-svg.is-radiant .star-node.is-lit .star-core {
+  transform: scale(1.18);
+  filter: drop-shadow(0 0 10px rgba(254, 243, 199, 0.95));
+}
+
+.constellation-svg.is-radiant .star-node.is-lit .star-halo {
+  opacity: 0.96;
+  transform: scale(1.26);
+}
+
+.constellation-svg.is-radiant .star-node.is-lit .star-flare {
+  opacity: 0.92;
+  transform: scale(1.08);
+}
+
+@keyframes starBreathe {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+@keyframes flareBreathe {
+  0%,
+  100% {
+    opacity: 0.62;
+    transform: scale(0.86);
+  }
+  50% {
+    opacity: 0.98;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes pulseRing {
+  0% {
+    opacity: 0.6;
+    transform: scale(0.85);
+  }
+  75%,
+  100% {
+    opacity: 0;
+    transform: scale(2.35);
+  }
+}
+
+/* Narrative Text & Reveal Container (Grid stack prevents layout jumps) */
+.narrative-area {
+  width: min(90vw, 460px);
+  display: grid;
+  grid-template-areas: "content";
+  align-items: center;
+  justify-items: center;
+  min-height: 150px;
+}
+
+.message-stage,
+.final-reveal,
+.post-response {
+  grid-area: content;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* Sequential Story Lines */
+.message-stage {
+  position: relative;
+  min-height: 92px;
+  justify-content: center;
+  transition:
+    opacity 700ms var(--ease-cinematic),
+    transform 700ms var(--ease-cinematic);
+}
+
+.message-stage.is-hidden {
+  opacity: 0;
+  transform: translateY(-10px);
+  pointer-events: none;
+}
+
+.story-line {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  font-weight: 300;
+  font-size: clamp(1.38rem, 5.2vw, 1.78rem);
+  line-height: 1.44;
+  letter-spacing: 0.01em;
+  color: var(--text-primary);
+  text-shadow: 0 2px 18px rgba(5, 8, 17, 0.75);
+  opacity: 0;
+  transform: translateY(16px);
+  pointer-events: none;
+  transition:
+    opacity 780ms var(--ease-cinematic),
+    transform 780ms var(--ease-cinematic);
+}
+
+.story-line.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: 160ms;
+}
+
+.story-line--intro {
+  font-style: italic;
+  font-size: clamp(1.2rem, 4.4vw, 1.5rem);
+  letter-spacing: 0.03em;
+  color: rgba(254, 243, 199, 0.78);
+}
+
+.story-line--intro.is-visible {
+  transition-delay: 0ms;
+  animation: introBreathe 3.4s ease-in-out infinite;
+}
+
+.story-line--intro.is-exiting {
+  animation: none;
+}
+
+.story-line.is-exiting {
+  opacity: 0;
+  transform: translateY(-12px);
+  transition-delay: 0ms;
+}
+
+/* Final Question & Buttons */
+.final-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  pointer-events: none;
+  transition:
+    opacity 850ms var(--ease-cinematic),
+    transform 850ms var(--ease-cinematic);
+}
+
+.final-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.final-reveal.is-exiting {
+  opacity: 0;
+  transform: translateY(-12px);
+  pointer-events: none;
+}
+
+.final-question {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(1.95rem, 7.2vw, 2.75rem);
+  line-height: 1.24;
+  letter-spacing: 0.01em;
+  color: var(--star-warm);
+  text-shadow:
+    0 0 28px rgba(254, 243, 199, 0.24),
+    0 2px 18px rgba(5, 8, 17, 0.8);
+  margin-bottom: clamp(24px, 4dvh, 34px);
+}
+
+.choice-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+}
+
+/* Refined Glassmorphic Buttons */
+.glass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 12px 28px;
+  border-radius: 999px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 0.95rem;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow:
+    0 8px 24px rgba(5, 8, 17, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition:
+    background 600ms var(--ease-cinematic),
+    border-color 600ms var(--ease-cinematic),
+    box-shadow 600ms var(--ease-cinematic),
+    transform 600ms var(--ease-cinematic),
+    color 600ms var(--ease-cinematic);
+}
+
+.glass-btn--primary {
+  background: rgba(254, 243, 199, 0.1);
+  border-color: rgba(254, 243, 199, 0.38);
+  color: var(--star-warm);
+}
+
+.glass-btn--secondary {
+  color: rgba(248, 245, 238, 0.88);
+}
+
+.glass-btn:hover,
+.glass-btn:focus-visible {
+  outline: none;
+  background: var(--glass-bg-hover);
+  border-color: var(--glass-border-hover);
+  box-shadow:
+    0 0 24px rgba(254, 243, 199, 0.2),
+    0 8px 24px rgba(5, 8, 17, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transform: translateY(-1px);
+}
+
+.glass-btn:active {
+  transform: scale(0.97);
+  box-shadow: 0 0 18px rgba(254, 243, 199, 0.28);
+}
+
+/* Post-Click Response */
+.post-response {
+  opacity: 0;
+  transform: translateY(16px);
+  pointer-events: none;
+  transition:
+    opacity 850ms var(--ease-cinematic),
+    transform 850ms var(--ease-cinematic);
+}
+
+.post-response.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.response-text {
+  font-family: var(--font-serif);
+  font-weight: 300;
+  font-size: clamp(1.42rem, 5.2vw, 1.85rem);
+  line-height: 1.44;
+  color: var(--text-primary);
+  text-shadow: 0 2px 18px rgba(5, 8, 17, 0.75);
+  margin-bottom: clamp(22px, 4dvh, 32px);
+}
+
+.message-link {
+  min-width: 170px;
+}
+
+@keyframes introBreathe {
+  0%,
+  100% {
+    opacity: 0.56;
+  }
+  50% {
+    opacity: 0.92;
+  }
+}
+
+/* Small Screen Adjustments */
+@media (max-width: 390px) {
+  .choice-group {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .glass-btn {
+    width: min(100%, 240px);
+  }
+}
+
+/* Respect Reduced Motion Preferences */
+@media (prefers-reduced-motion: reduce) {
+  .star-node.is-active .star-halo,
+  .star-node.is-active .star-flare,
+  .star-node.is-active .star-pulse-ring,
+  .story-line--intro.is-visible {
+    animation: none;
+  }
+
+  .story-line,
+  .final-reveal,
+  .post-response,
+  .constellation-wrap,
+  .constellation-line,
+  .glass-btn {
+    transition-duration: 250ms;
+  }
+}
