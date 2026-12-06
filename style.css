@@ -530,11 +530,6 @@ body {
   line-height: 1.44;
   color: var(--text-primary);
   text-shadow: 0 2px 18px rgba(5, 8, 17, 0.75);
-  margin-bottom: clamp(22px, 4dvh, 32px);
-}
-
-.message-link {
-  min-width: 170px;
 }
 
 @keyframes introBreathe {

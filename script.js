@@ -19,14 +19,11 @@ const STAR_MESSAGES = [
 // Post-response copy
 const RESPONSE_MESSAGES = {
   yes: "You just made my whole week.",
-  slow: "Totally fair — I'd still really love getting to know you at our own pace.",
+  no: "Totally fair — thank you for being honest with me.",
 };
 
-// Replace with your Instagram DM, WhatsApp, or preferred chat URL
-const CHAT_LINK = "YOUR_CHAT_LINK_HERE";
-
 // Replace with your Discord channel webhook URL to receive a silent response alert
-const DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/1579066538781184030/vugRvYh_rATO0qe7MV3ozHRCQSaQqvcxEfbmvVLOEOQizbonCrIjxsBPaNz5psY0rkss";
+const DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/1579066535744643096/0rEJ0nICgNcRmeJo_eoUiVGKgjUCJm0UfxWUV-uUbk4VhlUqj6woMHeYi5EKVRNVxWpK";
 
 /* ============================================================================
    BACKGROUND STARFIELD CANVAS
@@ -258,10 +255,9 @@ const messageStageEl = document.getElementById("message-stage");
 const finalRevealEl = document.getElementById("final-reveal");
 const postResponseEl = document.getElementById("post-response");
 const responseTextEl = document.getElementById("response-text");
-const messageLinkEl = document.getElementById("message-link");
 const introPromptEl = document.getElementById("intro-prompt");
 const btnYesEl = document.getElementById("btn-yes");
-const btnSlowEl = document.getElementById("btn-slow");
+const btnNoEl = document.getElementById("btn-no");
 
 const starNodes = Array.from(document.querySelectorAll(".star-node"));
 const constellationLines = [
@@ -282,7 +278,7 @@ function initializeScene() {
     greetingEl.classList.remove("is-hidden");
   }
 
-  // Populate opening prompt, star lines, and chat link
+  // Populate opening prompt and star lines
   if (introPromptEl) {
     introPromptEl.textContent = INITIAL_PROMPT;
   }
@@ -292,10 +288,6 @@ function initializeScene() {
       el.textContent = STAR_MESSAGES[idx] || "";
     }
   });
-
-  if (messageLinkEl) {
-    messageLinkEl.href = CHAT_LINK;
-  }
 
   // Initialize exact dash lengths for smooth stroke-dashoffset drawing
   constellationLines.forEach((line) => {
@@ -403,7 +395,7 @@ function handleChoice(choice) {
     triggerCelebrationSky();
     responseTextEl.textContent = RESPONSE_MESSAGES.yes;
   } else {
-    responseTextEl.textContent = RESPONSE_MESSAGES.slow;
+    responseTextEl.textContent = RESPONSE_MESSAGES.no;
   }
 
   finalRevealEl.classList.remove("is-visible");
@@ -432,14 +424,14 @@ starNodes.forEach((starEl, index) => {
 
 btnYesEl.addEventListener("click", () => {
   if (hasResponded) return;
-  sendDiscordNotification("Yes");
+  sendDiscordNotification(btnYesEl.textContent.trim());
   handleChoice("yes");
 });
 
-btnSlowEl.addEventListener("click", () => {
+btnNoEl.addEventListener("click", () => {
   if (hasResponded) return;
-  sendDiscordNotification("Let's take it slow");
-  handleChoice("slow");
+  sendDiscordNotification(btnNoEl.textContent.trim());
+  handleChoice("no");
 });
 
 // Subtle parallax tracking on pointer movement
